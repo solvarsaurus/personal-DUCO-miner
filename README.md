@@ -1,8 +1,9 @@
-<h1 align="center">ESP8266 Duino-Coin Miner (learning project)</h1>
-
 <p align="center">
-  <b>A Duino-Coin miner for the ESP8266, written to learn the DUCO-S1 protocol.</b>
+  <img src="docs/assets/logo.jpg" alt="Logo: the letter S with an ESP32 board, wires and an SSD" width="180">
 </p>
+
+<h1 align="center">ESP8266 Duino-Coin Miner (learning project)</h1>
+<p align="center"><b>A Duino-Coin miner for the ESP8266, written to learn the DUCO-S1 protocol.</b></p>
 
 <p align="center">
   <img alt="ESP8266" src="https://img.shields.io/badge/board-ESP8266-E7352C?logo=espressif&logoColor=white">
@@ -23,6 +24,43 @@ Firmware for an ESP8266 that:
 4. Sends `JOB,<user>,ESP8266H,<mining key>` and reads a job: a previous hash, an expected hash and a difficulty. Any other line (for example `BAD,...`) is printed and the miner reconnects.
 5. Tries nonces 0, 1, 2, ... up to `100 x difficulty`. For each one it computes `SHA1(previous hash + nonce)` and compares it with the expected hash.
 6. Sends `<nonce>,<hash rate>,<software>,<rig>,DUCOID<chip id>,<wallet id>` and reads the answer. `GOOD` and `BLOCK` count as accepted, `BAD` as rejected, no answer within 15 s as a timeout. It prints one status line per share to the serial port.
+
+## How it works
+
+```mermaid
+flowchart TD
+  subgraph Start["setup() and start of loop()"]
+    W[Join WiFi, station mode] --> WC{Connected within 30 s?}
+    WC -- no --> RS[Restart the board]
+  end
+  subgraph Connect["Connect to a node"]
+    GP["getPool over HTTPS"] --> GPOK{ip and port parsed?}
+    GPOK -- no --> FB["Fallback server.duinocoin.com:2813"]
+    GPOK -- yes --> TCP[TCP connect]
+    FB --> TCP
+    TCP --> VER{Version line read?}
+    VER -- no --> WAIT[Wait 5 s]
+  end
+  subgraph Mine["loop(): one job per pass, socket stays open"]
+    JOB["Send JOB,user,ESP8266H,key"] --> JL{Valid job line?}
+    JL -- no --> DROP[Print it, close, wait 5 s]
+    JL -- yes --> SHA["SHA-1 search: nonce 0 .. 100 x diff"]
+    SHA --> HIT{Hash matched?}
+    HIT -- no --> JOB
+    HIT -- yes --> RES[Send nonce, hash rate, rig, chip id]
+    RES --> FBK{Answer?}
+    FBK -- "GOOD / BLOCK" --> ACC[Count accepted] --> JOB
+    FBK -- BAD --> REJ[Count rejected] --> JOB
+    FBK -- "none in 15 s" --> TO[Count timeout, close]
+  end
+  WC -- yes --> GP
+  VER -- yes --> JOB
+  WAIT --> GP
+  DROP --> GP
+  TO --> GP
+  PP[Duino-Coin pool picker] -.-> GP
+  NODE[Duino-Coin node] -.-> TCP
+```
 
 ## Why the nonces are tried in order
 
