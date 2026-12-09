@@ -12,7 +12,7 @@
   <img alt="Status: experiment" src="https://img.shields.io/badge/status-experiment-orange">
 </p>
 
-> **Status: experiment.** The protocol follows the official ESP8266 miner, but this firmware has not yet been built or run on a board; see *Known issues*. [Duino-Coin](https://duinocoin.com/) is a hobby coin made for small boards. It has little monetary value.
+> **Status: experiment.** The protocol follows the official ESP8266 miner, and this firmware compiles with the ESP8266 core, but it has not yet been run on a board; see *Known issues*. [Duino-Coin](https://duinocoin.com/) is a hobby coin made for small boards. It has little monetary value.
 
 ## What this is
 
@@ -73,13 +73,13 @@ An earlier version tried a "Dijkstra" nonce order to find shares faster. It cann
 
 ## Set it up
 
-1. Copy `secrets.example.h` to `secrets.h`. Set your WiFi name and password, your Duino-Coin user name and your mining key. `secrets.h` is in `.gitignore`; never commit it.
-2. Open `personal-DUCO-miner.ino`, select your ESP8266 board and upload.
+1. In the `DUCO_miner` folder, copy `secrets.example.h` to `secrets.h`. Set your WiFi name and password, your Duino-Coin user name and your mining key. `secrets.h` is in `.gitignore`; never commit it.
+2. Open `DUCO_miner/DUCO_miner.ino`, select your ESP8266 board and upload.
 3. Open the serial monitor at 115200 baud.
 
 ## Test
 
-The job parser, the nonce search and the request lines are in `duco.cpp`, which builds on a PC. The test needs `g++` and OpenSSL (`libssl-dev`):
+The job parser, the nonce search and the request lines are in `DUCO_miner/duco.cpp`, which builds on a PC. The test needs `g++` and OpenSSL (`libssl-dev`):
 
 ```
 ./test.sh
@@ -89,17 +89,18 @@ It parses a sample job, finds a nonce it planted, checks the hash count, rejects
 
 ## Known issues
 
-- The firmware has not been compiled with the ESP8266 core or run on a board. Only `duco.cpp` is tested, on a PC.
+- The firmware compiles with no warnings in the sketch (arduino-cli 1.6.0, ESP8266 core 3.1.2, NodeMCU board), but it has not been run on a board. Only `duco.cpp` is tested, on a PC.
 - From the official source, not tested against the live server: the fallback port 2813, the `ESP8266H` difficulty tier, and `None` as the mining key for accounts without one.
 - The pool lookup does not check the HTTPS certificate. The official miner does the same. The mining protocol itself is plain TCP.
 
 ## Layout
 
 ```
-personal-DUCO-miner.ino   WiFi, pool connection and main loop
-duco.h, duco.cpp          job parsing, nonce search, protocol lines (no Arduino types)
-secrets.example.h         template for secrets.h
-test/test_duco.cpp        host test; run ./test.sh
+DUCO_miner/                          the Arduino sketch folder
+  DUCO_miner.ino                     WiFi, pool connection and main loop
+  duco.h, duco.cpp                   job parsing, nonce search, protocol lines (no Arduino types)
+  secrets.example.h                  template for secrets.h
+test/test_duco.cpp                   host test; run ./test.sh
 DUINO_DIJKSTRA_SETUP.md   why the nonce-order experiment was removed
 LICENSE                   MIT
 ```

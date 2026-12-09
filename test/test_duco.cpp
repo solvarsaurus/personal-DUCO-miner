@@ -1,5 +1,5 @@
 // Host test for duco.cpp. Run: ./test.sh
-#include "../duco.h"
+#include "../DUCO_miner/duco.h"
 
 #include <openssl/sha.h>
 #include <stdio.h>
